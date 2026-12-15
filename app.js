@@ -9,6 +9,7 @@ import userRoutes from "./routes/user.routes.js";
 import productRoutes from "./routes/product.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import orderRoutes from "./routes/order.routes.js";
+import categoryRoutes from "./routes/category.routes.js";
 
 const app = express()
 
@@ -37,6 +38,7 @@ app.use('/api', userRoutes)     // /api/users, /api/user/:id
 app.use('/api', productRoutes)  // /api/products, /api/product/:id
 app.use('/api', authRoutes)     // /api/auth/register, /api/auth/login
 app.use('/api', orderRoutes)    // /api/orders, /api/order/:id
+app.use('/api', categoryRoutes) // /api/categories, /api/category/:id
 
 // ======================================================
 // CONEXIÓN A MONGODB Y ARRANQUE DEL SERVIDOR

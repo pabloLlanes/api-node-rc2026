@@ -10,7 +10,7 @@ router.get('/product/:id', getProductById)
 
 // 🔒 ÚNICA RUTA PROTEGIDA (de ejemplo):
 // primero se ejecuta verifyToken -> si el token es válido llama a next() -> recién ahí createProduct
-router.post('/product', /* verifyToken, */ createProduct)
+router.post('/product', verifyToken, createProduct)
 
 router.put('/product/:id', updateProduct)
 
