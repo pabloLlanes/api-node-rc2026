@@ -19,6 +19,10 @@ export const getProducts = async (req, res) => {
             .populate('category', 'name')
         res.status(200).json({ message: "request ok!", products })
     } catch (error) {
+        // CastError -> el ?category=... no tiene forma de ObjectId: el error es del cliente (400)
+        if (error.name === 'CastError') {
+            return res.status(400).json({ message: "Id de categoría inválido", error: error.message })
+        }
         res.status(500).json({ message: "Error al obtener los productos", error: error.message })
     }
 }
