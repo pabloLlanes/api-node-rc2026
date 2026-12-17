@@ -44,7 +44,8 @@ export const login = async (req, res) => {
         }
 
         // 3) Creamos el token. El payload NO está encriptado: nunca poner la password
-        const payload = { id: user._id, name: user.name, email: user.email }
+        // El role viaja en el token para que isAdmin pueda leerlo sin consultar la DB
+        const payload = { id: user._id, name: user.name, email: user.email, role: user.role }
         // jwt.sign(payload, clave secreta, opciones) -> devuelve el token (un string)
         const jwtToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })
 
@@ -52,7 +53,7 @@ export const login = async (req, res) => {
         res.status(200).json({
             message: "Login correcto",
             token: jwtToken,
-            user: { id: user._id, name: user.name, email: user.email }
+            user: { id: user._id, name: user.name, email: user.email, role: user.role }
         })
     } catch (error) {
         res.status(400).json({ message: "Error al realizar el inicio de sesión", error: error.message })

@@ -5,9 +5,12 @@ const userSchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    // Relación: un usuario tiene MUCHOS productos.
-    // Guardamos solo los _id (ObjectId); "ref" le dice a populate() en qué colección buscarlos
-    products: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }]
+    // Rol para la AUTORIZACIÓN. Todos nacen como "customer".
+    // El admin se asigna a mano (npm run make-admin), nunca desde el body
+    role: { type: String, enum: ['customer', 'admin'], default: 'customer' }
+    // Relación: un usuario tiene MUCHAS órdenes.
+    // No hace falta guardarlas acá: cada orden ya guarda su "user" (ver Order.js).
+    // Para traerlas: Order.find({ user: id })
 });
 
 userSchema.pre('save', async function () {

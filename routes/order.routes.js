@@ -1,17 +1,19 @@
 import { Router } from 'express'
-import { getOrders, getOrderById, createOrder, updateOrder, deleteOrder } from '../controllers/order.controller.js'
-import { verifyToken } from '../middlewares/auth.middleware.js'
+import { getOrders, getMyOrders, getOrderById, createOrder, updateOrder, deleteOrder } from '../controllers/order.controller.js'
+import { verifyToken, isAdmin } from '../middlewares/auth.middleware.js'
 
 const router = Router()
 
-router.get('/orders', getOrders)
+// Cliente logueado: comprar y ver sus órdenes
+router.post('/order', verifyToken, createOrder)
+router.get('/my-orders', verifyToken, getMyOrders)
 
-router.get('/order/:id', getOrderById)
+// El dueño de la orden o un admin (lo controla el controller)
+router.get('/order/:id', verifyToken, getOrderById)
 
-router.post('/order', /* verifyToken, */ createOrder)
-
-router.put('/order/:id', updateOrder)
-
-router.delete('/order/:id', deleteOrder)
+// 🔒 Solo admin: gestión de todas las órdenes
+router.get('/orders', verifyToken, isAdmin, getOrders)
+router.put('/order/:id', verifyToken, isAdmin, updateOrder)
+router.delete('/order/:id', verifyToken, isAdmin, deleteOrder)
 
 export default router

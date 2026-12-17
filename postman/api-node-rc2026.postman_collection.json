@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "API Node RC2026",
-    "description": "Colección para probar la API.\n\n1. Ejecutá **Auth > Register** y después **Auth > Login**: el token se guarda solo en la variable `token`.\n2. Las requests heredan el auth Bearer `{{token}}` de la colección.\n3. Al crear usuarios, productos u órdenes, el _id se guarda en `userId`, `productId` y `orderId`.",
+    "description": "Colección para probar la API. Flujo completo:\n\n1. Auth > Register admin y Register (cliente).\n2. En la terminal: npm run make-admin -- admin@test.com\n3. Auth > Login admin y Login (cliente).\n4. Categories > Create category.\n5. Products > Create product.\n6. Orders > Create order y Get my orders (cliente).\n7. Orders > Get all orders y Update order status (admin).\n\nLas requests usan el token del cliente ({{token}}); las de administración usan {{adminToken}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -34,12 +34,54 @@
     {
       "key": "orderId",
       "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
     }
   ],
   "item": [
     {
       "name": "Auth",
       "item": [
+        {
+          "name": "Register admin",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Admin\",\n  \"email\": \"admin@test.com\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
         {
           "name": "Register",
           "event": [
@@ -48,8 +90,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.user) pm.collectionVariables.set(\"userId\", data.user.id);"
+                  "const json = pm.response.json();",
+                  "if (json.user) pm.collectionVariables.set(\"userId\", json.user.id);"
                 ]
               }
             }
@@ -87,6 +129,53 @@
           }
         },
         {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set(\"adminToken\", json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@test.com\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el token en {{adminToken}}."
+          }
+        },
+        {
           "name": "Login",
           "event": [
             {
@@ -94,9 +183,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.token) pm.collectionVariables.set(\"token\", data.token);",
-                  "if (data.user) pm.collectionVariables.set(\"userId\", data.user.id);"
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set(\"token\", json.token);",
+                  "if (json.user) pm.collectionVariables.set(\"userId\", json.user.id);"
                 ]
               }
             }
@@ -152,6 +241,16 @@
               "path": [
                 "users"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
@@ -180,8 +279,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.newUser) pm.collectionVariables.set(\"userId\", data.newUser.id);"
+                  "const json = pm.response.json();",
+                  "if (json.newUser) pm.collectionVariables.set(\"userId\", json.newUser.id);"
                 ]
               }
             }
@@ -210,6 +309,16 @@
               ],
               "path": [
                 "user"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
               ]
             }
           }
@@ -265,6 +374,164 @@
       ]
     },
     {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "Get all categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get category by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/category/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "{{categoryId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/category",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Remeras\",\n  \"description\": \"Remeras de algod\\u00f3n\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.newCategory) pm.collectionVariables.set(\"categoryId\", json.newCategory._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/category/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "{{categoryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Remeras\",\n  \"description\": \"Actualizada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/category/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "{{categoryId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Products",
       "item": [
         {
@@ -308,8 +575,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.newProduct) pm.collectionVariables.set(\"productId\", data.newProduct._id);"
+                  "const json = pm.response.json();",
+                  "if (json.newProduct) pm.collectionVariables.set(\"productId\", json.newProduct._id);"
                 ]
               }
             }
@@ -324,7 +591,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Remera\",\n  \"description\": \"Remera de algodón\",\n  \"price\": 15000,\n  \"stock\": 10,\n  \"image\": \"\",\n  \"owner\": \"{{userId}}\"\n}",
+              "raw": "{\n  \"name\": \"Remera\",\n  \"description\": \"Remera de algod\\u00f3n\",\n  \"price\": 15000,\n  \"stock\": 10,\n  \"image\": \"\",\n  \"category\": \"{{categoryId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -340,7 +607,17 @@
                 "product"
               ]
             },
-            "description": "Sin verifyToken el dueño sale de \"owner\"; con verifyToken sale del token."
+            "description": "Sin verifyToken el dueño sale de \"owner\"; con verifyToken sale del token.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -355,7 +632,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"price\": 18000,\n  \"stock\": 8\n}",
+              "raw": "{\n  \"price\": 18000,\n  \"stock\": 8,\n  \"category\": \"{{categoryId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -370,6 +647,16 @@
               "path": [
                 "product",
                 "{{productId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
               ]
             }
           }
@@ -388,6 +675,16 @@
                 "product",
                 "{{productId}}"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
@@ -397,17 +694,60 @@
       "name": "Orders",
       "item": [
         {
-          "name": "Get all orders",
+          "name": "Create order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.newOrder) pm.collectionVariables.set(\"orderId\", json.newOrder._id);"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
-            "header": [],
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products\": [\n    {\n      \"product\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "{{baseUrl}}/orders",
+              "raw": "{{baseUrl}}/order",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "orders"
+                "order"
+              ]
+            },
+            "description": "El total y los precios los calcula el servidor. Descuenta stock."
+          }
+        },
+        {
+          "name": "Get my orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my-orders"
               ]
             }
           }
@@ -430,46 +770,29 @@
           }
         },
         {
-          "name": "Create order",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const data = pm.response.json();",
-                  "if (data.newOrder) pm.collectionVariables.set(\"orderId\", data.newOrder._id);"
-                ]
-              }
-            }
-          ],
+          "name": "Get all orders",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"user\": \"{{userId}}\",\n  \"products\": [\n    {\n      \"product\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/order",
+              "raw": "{{baseUrl}}/orders",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "order"
+                "orders"
               ]
             },
-            "description": "El total y los precios los calcula el servidor. Descuenta stock."
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -501,7 +824,17 @@
                 "{{orderId}}"
               ]
             },
-            "description": "Valores válidos: pending, paid, shipped, cancelled."
+            "description": "Valores válidos: pending, paid, shipped, cancelled.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -519,7 +852,17 @@
                 "{{orderId}}"
               ]
             },
-            "description": "Devuelve el stock si la orden no estaba cancelada."
+            "description": "Devuelve el stock si la orden no estaba cancelada.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]

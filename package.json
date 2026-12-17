@@ -4,6 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
+    "make-admin": "node scripts/make-admin.js",
     "start": "node app.js",
     "dev": "node --watch app.js"
   },

@@ -43,15 +43,12 @@ export const getProductById = async (req, res) => {
 // CREATE - POST /api/product
 export const createProduct = async (req, res) => {
     try {
-        const { name, description, price, stock, image, owner, category } = req.body
+        const { name, description, price, stock, image, category } = req.body
 
-        // ¿Quién es el dueño?
-        // - Con verifyToken en la ruta -> sale del token (req.user.id). Es lo SEGURO.
-        // - Sin verifyToken            -> sale del body ("owner"). Sirve para probar, pero
-        //   cualquiera podría crear productos a nombre de otro.
-        const ownerId = req.user ? req.user.id : owner
+        // El dueño sale del TOKEN (lo dejó verifyToken en req.user), nunca del body
+        const ownerId = req.user.id
 
-        // 1) Verificamos que el dueño exista
+        // 1) Verificamos que el usuario del token siga existiendo
         const user = await User.findById(ownerId)
         if (!user) {
             return res.status(404).json({ message: "Usuario (owner) no encontrado" })
@@ -67,10 +64,6 @@ export const createProduct = async (req, res) => {
 
         // 2) Creamos el producto con su dueño y su categoría
         const newProduct = await Product.create({ name, description, price, stock, image, category, owner: ownerId })
-
-        // 3) Agregamos el _id del producto al array "products" del usuario
-        //    $push -> agrega un elemento al array
-        await User.findByIdAndUpdate(ownerId, { $push: { products: newProduct._id } })
 
         res.status(201).json({ message: "OK product Created", newProduct })
     } catch (error) {
@@ -121,10 +114,6 @@ export const deleteProduct = async (req, res) => {
         }
 
         await Product.findByIdAndDelete(req.params.id)
-
-        // Sacamos el _id del array "products" de su dueño
-        //    $pull -> quita un elemento del array
-        await User.findByIdAndUpdate(product.owner, { $pull: { products: product._id } })
 
         res.status(200).json({ message: "OK product Deleted", deletedProduct: product })
     } catch (error) {

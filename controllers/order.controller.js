@@ -16,6 +16,18 @@ export const getOrders = async (req, res) => {
     }
 }
 
+// READ (mis órdenes) - GET /api/my-orders
+export const getMyOrders = async (req, res) => {
+    try {
+        // Filtramos por el id del TOKEN: cada uno ve solo lo suyo
+        const orders = await Order.find({ user: req.user.id })
+            .populate('products.product', 'name image')
+        res.status(200).json({ message: "request ok!", orders })
+    } catch (error) {
+        res.status(500).json({ message: "Error al obtener tus órdenes", error: error.message })
+    }
+}
+
 // READ (una) - GET /api/order/:id
 export const getOrderById = async (req, res) => {
     try {
@@ -27,6 +39,13 @@ export const getOrderById = async (req, res) => {
             return res.status(404).json({ message: "Orden no encontrada" })
         }
 
+        // Autorización por DUEÑO: solo el comprador o un admin pueden verla
+        // (order.user está populado, por eso comparamos con order.user._id)
+        const isOwner = order.user?._id.toString() === req.user.id
+        if (!isOwner && req.user.role !== 'admin') {
+            return res.status(403).json({ message: "No tenés permiso para ver esta orden" })
+        }
+
         res.status(200).json({ message: "request ok!", order })
     } catch (error) {
         res.status(400).json({ message: "Id inválido", error: error.message })
@@ -35,17 +54,14 @@ export const getOrderById = async (req, res) => {
 
 // CREATE - POST /api/order
 // body: {
-//   "user": "<idUsuario>",
 //   "products": [ { "product": "<idProducto>", "quantity": 2 }, ... ]
 // }
 export const createOrder = async (req, res) => {
     try {
-        const { products, user } = req.body
+        const { products } = req.body
 
-        // ¿Quién compra?
-        // - Con verifyToken en la ruta -> sale del token (req.user.id). Es lo SEGURO.
-        // - Sin verifyToken            -> sale del body ("user"). Sirve para probar.
-        const userId = req.user ? req.user.id : user
+        // ¿Quién compra? Sale del TOKEN, nunca del body
+        const userId = req.user.id
 
         // 1) Verificamos que el usuario exista
         const buyer = await User.findById(userId)
@@ -57,17 +73,27 @@ export const createOrder = async (req, res) => {
             return res.status(400).json({ message: "La orden debe tener al menos un producto" })
         }
 
+        // Si el mismo producto viene dos veces, sumamos las cantidades:
+        // así el control de stock se hace sobre el total pedido
+        const quantities = new Map() // idProducto -> cantidad
+        for (const item of products) {
+            const quantity = item.quantity ?? 1
+            if (!Number.isInteger(quantity) || quantity < 1) {
+                return res.status(400).json({ message: "La cantidad debe ser un número entero mayor a 0" })
+            }
+            const id = String(item.product)
+            quantities.set(id, (quantities.get(id) ?? 0) + quantity)
+        }
+
         // 2) Validamos cada producto y armamos la lista con el precio de la DB
         //    (el precio NO se toma del body, para que nadie lo pueda falsear)
         const orderProducts = []
         let total = 0
 
-        for (const item of products) {
-            const quantity = item.quantity ?? 1
-
-            const product = await Product.findById(item.product)
+        for (const [productId, quantity] of quantities) {
+            const product = await Product.findById(productId)
             if (!product) {
-                return res.status(404).json({ message: `Producto ${item.product} no encontrado` })
+                return res.status(404).json({ message: `Producto ${productId} no encontrado` })
             }
             if (product.stock < quantity) {
                 return res.status(400).json({ message: `Stock insuficiente para "${product.name}" (quedan ${product.stock})` })
@@ -96,17 +122,33 @@ export const createOrder = async (req, res) => {
 // body: { "status": "paid" }
 export const updateOrder = async (req, res) => {
     try {
-        const updatedOrder = await Order.findByIdAndUpdate(
-            req.params.id,
-            { status: req.body.status },
-            { new: true, runValidators: true } // runValidators: respeta el enum del schema
-        )
+        const { status } = req.body
+        if (!status) {
+            return res.status(400).json({ message: "Falta el status" })
+        }
 
-        if (!updatedOrder) {
+        const order = await Order.findById(req.params.id)
+        if (!order) {
             return res.status(404).json({ message: "Orden no encontrada" })
         }
 
-        res.status(200).json({ message: "OK order Updated", updatedOrder })
+        const wasCancelled = order.status === 'cancelled'
+        // Una orden cancelada ya devolvió su stock: no se puede reactivar
+        if (wasCancelled && status !== 'cancelled') {
+            return res.status(400).json({ message: "Una orden cancelada no se puede reactivar" })
+        }
+
+        order.status = status
+        await order.save() // save() valida el enum del schema
+
+        // Al cancelar, las unidades vuelven al stock (una sola vez)
+        if (status === 'cancelled' && !wasCancelled) {
+            for (const item of order.products) {
+                await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } })
+            }
+        }
+
+        res.status(200).json({ message: "OK order Updated", updatedOrder: order })
     } catch (error) {
         res.status(400).json({ message: "Error al actualizar la orden", error: error.message })
     }

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { getProducts, getProductById, createProduct, updateProduct, deleteProduct } from '../controllers/product.controller.js'
-import { verifyToken } from '../middlewares/auth.middleware.js'
+import { verifyToken, isAdmin } from '../middlewares/auth.middleware.js'
 
 const router = Router()
 
@@ -8,12 +8,9 @@ router.get('/products', getProducts)
 
 router.get('/product/:id', getProductById)
 
-// 🔒 ÚNICA RUTA PROTEGIDA (de ejemplo):
-// primero se ejecuta verifyToken -> si el token es válido llama a next() -> recién ahí createProduct
-router.post('/product', verifyToken, createProduct)
-
-router.put('/product/:id', updateProduct)
-
-router.delete('/product/:id', deleteProduct)
+// 🔒 Solo admin: primero verifyToken (¿quién sos?) y después isAdmin (¿tenés permiso?)
+router.post('/product', verifyToken, isAdmin, createProduct)
+router.put('/product/:id', verifyToken, isAdmin, updateProduct)
+router.delete('/product/:id', verifyToken, isAdmin, deleteProduct)
 
 export default router
