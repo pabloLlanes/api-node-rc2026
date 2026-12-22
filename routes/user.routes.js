@@ -8,7 +8,7 @@ router.get('/users', verifyToken, isAdmin, getUsers)
 router.post('/user', verifyToken, isAdmin, createUser) // el registro público es /auth/register
 
 // El propio usuario o un admin
-router.get('/user/:id', verifyToken, isSelfOrAdmin, getUserById)
+router.get('/user/:id', verifyToken, getUserById)
 router.put('/user/:id', verifyToken, isSelfOrAdmin, updateUser)
 router.delete('/user/:id', verifyToken, isSelfOrAdmin, deleteUser)
 
